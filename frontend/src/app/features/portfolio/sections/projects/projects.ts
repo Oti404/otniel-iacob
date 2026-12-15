@@ -1,17 +1,25 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Project } from '@monorepo/shared';
 import { ContentService } from '../../../../core/services/content.service';
 import { IconComponent } from '../../../../shared/ui/icon.component';
 
-/** Descriptions longer than this are collapsed behind "more". */
-const COLLAPSE_AT = 180;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+/** "2025-11" → "Nov 2025" */
+function formatMonth(ym: string): string {
+  const [y, m] = ym.split('-');
+  return `${MONTHS[Number(m) - 1] ?? ''} ${y}`.trim();
+}
+
+/**
+ * Projects come from the otnielcodes.com catalog (served by GET /api/projects),
+ * already filtered and ordered there.
+ */
 @Component({
   selector: 'app-projects',
   standalone: true,
-  imports: [DatePipe, IconComponent],
+  imports: [IconComponent],
   templateUrl: './projects.html',
   styleUrl: './projects.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,32 +27,27 @@ const COLLAPSE_AT = 180;
 export class Projects {
   private content = inject(ContentService);
 
-  private readonly projects = toSignal(this.content.getProjects(), { initialValue: [] as Project[] });
-  readonly sorted = computed(() => [...this.projects()].sort((a, b) => a.order - b.order));
-  readonly expanded = signal<ReadonlySet<number>>(new Set());
+  readonly projects = toSignal(this.content.getProjects(), { initialValue: [] as Project[] });
+  readonly expanded = signal<ReadonlySet<string>>(new Set());
 
-  isLong(p: Project): boolean {
-    return p.description.length > COLLAPSE_AT;
+  isExpanded(name: string): boolean {
+    return this.expanded().has(name);
   }
 
-  isExpanded(id: number): boolean {
-    return this.expanded().has(id);
-  }
-
-  toggle(id: number): void {
+  toggle(name: string): void {
     this.expanded.update((set) => {
       const next = new Set(set);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
       return next;
     });
   }
 
-  splitTech(tech: string): string[] {
-    return tech.split(',').map((t) => t.trim()).filter(Boolean);
-  }
-
-  hasCode(p: Project): boolean {
-    return !!p.link && p.link !== '#';
+  /** "Nov 2025 – Oct 2026", "Oct 2026 – present", "Nov 2026", or null without dates. */
+  period(p: Project): string | null {
+    if (!p.startDate) return p.endDate ? formatMonth(p.endDate) : null;
+    if (!p.endDate) return `${formatMonth(p.startDate)} – present`;
+    if (p.endDate === p.startDate) return formatMonth(p.startDate);
+    return `${formatMonth(p.startDate)} – ${formatMonth(p.endDate)}`;
   }
 }

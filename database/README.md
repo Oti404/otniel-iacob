@@ -8,7 +8,7 @@ index.ts              Exports prisma singleton + all @prisma/client types
 prisma/
   schema.prisma       Data model (source of truth)
   migrations/         Auto-generated migration history
-seed.ts               Seeds admin user, profile, hobbies, projects, experience, semesters/subjects
+seed.ts               Seeds admin user, profile, hobbies, experience, semesters/subjects
 ```
 
 ## Models
@@ -16,9 +16,6 @@ seed.ts               Seeds admin user, profile, hobbies, projects, experience, 
 |-------|-----------|-------|
 | `AdminUser` | email (unique), passwordHash | Single admin; bcrypt hash at cost 12 |
 | `Profile` | name, role, description, photo, avatar, cvPdf, linkedin, github | Always id=1, upsert pattern |
-| `Project` | name, tech, status, display, order, date | `display:false` = hidden from public API |
-| `Contributor` | name, link? | M:M with Project via ProjectContributor |
-| `ProjectContributor` | projectId, contributorId | Join table, cascade delete both sides |
 | `Experience` | company, role, type, startDate, description (JSON array) | type: job/education/event |
 | `Semester` | id (string e.g. "sem1"), name, order | String PK (not autoincrement) |
 | `Subject` | code (unique), name, credits, passed, docPath?, semesterId | Belongs to Semester |

@@ -3,14 +3,6 @@ import * as bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
 
-type ContributorEntry = string | [string, string];
-
-function parseContributors(list: ContributorEntry[]): { name: string; link: string | null }[] {
-  return list.map((c) =>
-    Array.isArray(c) ? { name: c[0], link: c[1] ?? null } : { name: c, link: null }
-  );
-}
-
 async function main() {
   // ─── ADMIN USER ──────────────────────────────────────────────────────────────
   const adminPassword = process.env.ADMIN_PASSWORD;
@@ -69,130 +61,7 @@ async function main() {
     });
   }
 
-  // ─── PROJECTS ────────────────────────────────────────────────────────────────
-  const projects = [
-    {
-      name: 'University Research Project: NLP in Finance',
-      description: 'Research and development of AI solutions for financial text analysis, specifically sentiment analysis. Focused on creating robust datasets and algorithms to predict stock market trends.',
-      tech: 'Python, NLP, Machine Learning, TensorFlow',
-      contributors: [['Coord. Assist. Prof. Dr. BRICIU Anamaria', 'https://www.linkedin.com/in/anamaria-briciu-626109101/']],
-      display: true,
-      date: new Date('2026-02-01'),
-      status: 'wip' as const,
-      order: 1,
-    },
-    {
-      name: 'Personal Portfolio (V2)',
-      description: 'Current professional portfolio platform featuring a Cyberpunk-inspired design. Implements automated CI/CD pipelines via GitHub Actions and a modular Angular architecture.',
-      tech: 'Angular 17, TypeScript, SCSS, GitHub Actions',
-      link: 'https://github.com/Oti404/portofoliu-personal',
-      liveLink: 'https://oti404.github.io/portofoliu-personal/',
-      display: true,
-      date: new Date('2026-01-15'),
-      status: 'wip' as const,
-      order: 2,
-    },
-    {
-      name: 'Smart City Parking System (Hackathon)',
-      description: 'Digital solution for intelligent public parking management. Integrates AI-powered Optical Character Recognition (OCR) to automatically identify license plates and verify active subscriptions in real-time.',
-      tech: 'Angular, Python, AI (OCR)',
-      contributors: [['Robert Hatos', 'https://www.linkedin.com/in/robert-hatos-251598378/'], 'Gabriel Pașca'],
-      display: true,
-      date: new Date('2026-01-27'),
-      status: 'wip' as const,
-      order: 3,
-    },
-    {
-      name: 'WearWise (Innovation Labs 2026)',
-      description: 'Digital wardrobe platform that helps users organize their clothing inventory, curate outfits, and discover new style combinations using existing wardrobe items.',
-      tech: 'React, Web/Frontend, GitHub, Vercel, Lovable, Business, Marketing',
-      contributors: [
-        ['Robert Hatos', 'https://www.linkedin.com/in/robert-hatos-251598378/'],
-        ['Gabriel Dumiter', 'https://www.linkedin.com/in/george-dumiter-647a9a3b5/'],
-        ['Carina Faur', 'https://www.linkedin.com/in/carina-faur/'],
-        ['Mara Dorhoi', 'https://www.linkedin.com/in/mara-dorhoi-1a32033b5/'],
-      ],
-      display: true,
-      date: new Date('2026-03-08'),
-      status: 'wip' as const,
-      order: 4,
-    },
-    {
-      name: 'Movie World (Globant Internship)',
-      description: 'Complex movie streaming and cataloging application. Features include advanced search filters, secure user authentication, and seamless integration with external APIs.',
-      tech: 'Angular, API Integration, RxJS',
-      link: 'https://github.com/Oti404/movie-world',
-      liveLink: 'https://oti404-movie-world.netlify.app/',
-      contributors: ['Vlad Priscu (Globant Mentor)'],
-      display: true,
-      date: new Date('2025-11-01'),
-      endDate: new Date('2026-01-15'),
-      status: 'completed' as const,
-      order: 5,
-    },
-    {
-      name: 'Car World (MHP Lab)',
-      description: 'Car management platform developed under the mentorship of MHP - A Porsche Company. Key features include dynamic inventory management and an interactive car configurator.',
-      tech: 'Angular 16+, TypeScript, SCSS',
-      link: 'https://github.com/Oti404/car-world',
-      liveLink: 'https://oti404.github.io/car-world/',
-      contributors: ['MHP - A Porsche Company'],
-      display: true,
-      date: new Date('2025-11-15'),
-      endDate: new Date('2026-01-10'),
-      status: 'completed' as const,
-      order: 6,
-    },
-    {
-      name: '2D Arrays Educational Platform',
-      description: 'Interactive educational platform designed for learning matrix algorithms and data structures, developed for the Professional Competence Certificate.',
-      tech: 'HTML, CSS, JavaScript, C++ (Algorithms)',
-      link: 'https://github.com/Oti404/website-tablouri_bidimensionale',
-      liveLink: 'https://oti404.github.io/website-tablouri_bidimensionale/',
-      display: true,
-      date: new Date('2024-09-15'),
-      endDate: new Date('2025-05-20'),
-      status: 'completed' as const,
-      order: 7,
-    },
-    {
-      name: 'Weather App',
-      description: 'Simple application displaying real-time weather data.',
-      tech: 'JavaScript, API Integration',
-      display: false,
-      date: new Date('2023-10-05'),
-      status: 'completed' as const,
-      order: 8,
-    },
-  ];
-
-  for (const project of projects) {
-    const { contributors, ...projectData } = project as any;
-    await prisma.project.upsert({
-      where: { id: projects.indexOf(project) + 1 },
-      update: {},
-      create: projectData,
-    });
-  }
-
-  // Link contributors to projects (find-or-create by name, then upsert join row)
-  for (const project of projects) {
-    if (!project.contributors?.length) continue;
-    const projectId = projects.indexOf(project) + 1;
-    const parsed = parseContributors(project.contributors as ContributorEntry[]);
-
-    for (const c of parsed) {
-      let contributor = await prisma.contributor.findFirst({ where: { name: c.name } });
-      if (!contributor) {
-        contributor = await prisma.contributor.create({ data: { name: c.name, link: c.link } });
-      }
-      await prisma.projectContributor.upsert({
-        where: { projectId_contributorId: { projectId, contributorId: contributor.id } },
-        update: {},
-        create: { projectId, contributorId: contributor.id },
-      });
-    }
-  }
+  // Projects are not seeded — they come from the otnielcodes.com catalog (projects.json).
 
   // ─── EXPERIENCE ──────────────────────────────────────────────────────────────
   const experiences = [

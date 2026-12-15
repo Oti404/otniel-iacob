@@ -23,8 +23,10 @@ services/
   adventures.ts           DTO mappers, date helper, best-effort Cloudinary cleanup
   cloudinary.ts           Upload / delete
   push.ts                 Web Push to subscribers
+  projects-source.ts      Reads the otnielcodes.com projects.json (1h cache, stale fallback)
 routes/
-  content.ts              Public portfolio content
+  content.ts              Public portfolio content (projects come from projects-source)
+  hooks.ts                POST /api/hooks/projects-refresh (Bearer secret)
   chronicles.ts           Public adventures
   auth.ts                 Admin login / refresh / logout
   subscriber-auth.ts      Google OAuth for subscribers
@@ -32,7 +34,7 @@ routes/
   push.ts                 Browser push registration
   admin/
     index.ts              JWT gate for everything below
-    content.ts            CRUD: profile, projects, contributors, experience, hobbies, semesters, subjects
+    content.ts            CRUD: profile, experience, hobbies, semesters, subjects
     chronicles.ts         Chronicles + cover upload + publish
     passages.ts           Passages + publish
     media.ts              Passage media (YouTube links, Cloudinary uploads)
@@ -47,6 +49,7 @@ Express 5 forwards errors from async handlers to the global handler, so routes `
 | `GET /api/health` | None | DB connectivity check |
 | `GET /api/*` | None | Public portfolio content + published chronicles |
 | `POST /api/auth/*` | None (rate limited) | Admin login, refresh, logout; Google OAuth |
+| `POST /api/hooks/*` | Bearer `PROJECTS_REFRESH_SECRET` (rate limited) | Catalog refresh from the otnielcodes.com deploy |
 | `/api/subscriptions/*`, `/api/push/*` | Subscriber cookie (rate limited) | Notification preferences |
 | `/api/admin/*` | JWT Bearer | Admin CRUD + uploads |
 | `GET /uploads/*` | None | Static uploaded files |
@@ -67,12 +70,13 @@ npx prisma db seed         # admin user + content (content only into an empty DB
 | `JWT_SECRET` | Min 32 chars — crashes on startup otherwise |
 | `JWT_REFRESH_SECRET` | Min 32 chars — crashes on startup otherwise |
 | `JWT_SUBSCRIBER_SECRET` | Min 32 chars, must differ from `JWT_SECRET` |
+| `PROJECTS_REFRESH_SECRET` | Min 32 chars, not a JWT secret; same value as in the otnielcodes.com repo |
 | `ADMIN_PASSWORD` | Used by the seed script |
 | `ALLOWED_ORIGINS` | Comma-separated, e.g. `http://localhost:4200` |
 | `PORT` | Default: 3000 |
 | `UPLOADS_DIR` | Default: ./uploads |
 
-Optional: `CLOUDINARY_*` (adventure media), `VAPID_*` (web push), `GOOGLE_*` (subscriber sign-in).
+Optional: `PROJECTS_SOURCE_URL` (default `https://otnielcodes.com/assets/projects.json`), `CLOUDINARY_*` (adventure media), `VAPID_*` (web push), `GOOGLE_*` (subscriber sign-in).
 
 ## Auth model
 - Access token: JWT, 15 min, `Authorization: Bearer` header

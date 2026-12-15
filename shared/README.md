@@ -13,9 +13,9 @@ Single source of truth for TypeScript types and Zod validators. Used by both `ba
 | `LoginRequest` | `{ email, password }` |
 | `AuthTokens` | `{ accessToken }` |
 | `Profile` | Full profile entity |
-| `Project` | Project entity (includes `contributors`, `status`, `display`) |
-| `Contributor` | `{ id, name, link? }` |
-| `ProjectStatus` | `'completed' \| 'wip' \| 'archived'` |
+| `Project` | Catalog project as served by `GET /api/projects` (from otnielcodes.com projects.json) |
+| `ProjectContributor` | `{ name, url }` |
+| `ProjectStatus` | `'live' \| 'beta' \| 'wip' \| 'completed' \| 'archived'` |
 | `Experience` | Experience entity (`type`: job/education/event) |
 | `ExperienceType` | `'job' \| 'education' \| 'event'` |
 | `Semester` | Semester with nested `subjects[]` |
@@ -28,8 +28,7 @@ Single source of truth for TypeScript types and Zod validators. Used by both `ba
 |--------|-----------|
 | `loginSchema` | email + password min 8 |
 | `profileSchema` | Full profile upsert |
-| `projectSchema` | Project create/update |
-| `contributorEntitySchema` | `{ name, link? }` |
+| `catalogProjectSchema` | One projects.json entry (keep in sync with otnielcodes.com `models/project.ts`) |
 | `experienceSchema` | Experience create/update |
 | `semesterSchema` | `{ id, name, order }` |
 | `subjectSchema` | Subject create/update |

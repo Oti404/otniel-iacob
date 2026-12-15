@@ -18,21 +18,6 @@ export const adminRoutes: Routes = [
           import('./pages/profile/profile-editor.component').then(m => m.ProfileEditorComponent),
       },
       {
-        path: 'projects',
-        loadComponent: () =>
-          import('./pages/projects/projects-list.component').then(m => m.ProjectsListComponent),
-      },
-      {
-        path: 'projects/new',
-        loadComponent: () =>
-          import('./pages/projects/project-form.component').then(m => m.ProjectFormComponent),
-      },
-      {
-        path: 'projects/:id',
-        loadComponent: () =>
-          import('./pages/projects/project-form.component').then(m => m.ProjectFormComponent),
-      },
-      {
         path: 'experience',
         loadComponent: () =>
           import('./pages/experience/experience-list.component').then(m => m.ExperienceListComponent),

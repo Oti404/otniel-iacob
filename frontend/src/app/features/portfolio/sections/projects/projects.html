@@ -2,53 +2,62 @@
   <h2 class="section-title"><span class="kicker">02</span>build.log<span class="cursor">_</span></h2>
 
   <div class="grid">
-    @for (p of sorted(); track p.id) {
+    @for (p of projects(); track p.name) {
       <article class="project" [class.project--wip]="p.status === 'wip'">
         <header class="project-head">
-          <h3>{{ p.name }}</h3>
+          <h3>{{ p.title }}</h3>
           @switch (p.status) {
             @case ('wip') {
               <span class="chip chip--warning"><span class="pulse" aria-hidden="true"></span>In development</span>
+            }
+            @case ('beta') {
+              <span class="chip chip--warning">Beta</span>
             }
             @case ('archived') {
               <span class="chip">Archived</span>
             }
             @default {
-              <span class="chip">
-                {{ p.date | date: 'MMM yyyy' }}@if (p.endDate) { – {{ p.endDate | date: 'MMM yyyy' }}}
-              </span>
+              @if (period(p); as when) {
+                <span class="chip">{{ when }}</span>
+              }
             }
           }
         </header>
 
-        @if (p.awards) {
-          <p class="award"><app-icon name="award" [size]="16" /> {{ p.awards }}</p>
+        @if (p.award) {
+          <p class="award"><app-icon name="award" [size]="16" /> {{ p.award }}</p>
         }
 
-        <p class="description" [class.collapsed]="isLong(p) && !isExpanded(p.id)" [id]="'desc-' + p.id">
-          {{ p.description }}
-        </p>
-        @if (isLong(p)) {
-          <button type="button" class="more" (click)="toggle(p.id)"
-                  [attr.aria-expanded]="isExpanded(p.id)" [attr.aria-controls]="'desc-' + p.id">
-            {{ isExpanded(p.id) ? '− less' : '+ more' }}
+        <p class="description">{{ p.description }}</p>
+
+        @if (p.details.length) {
+          @if (isExpanded(p.name)) {
+            <ul class="details" [id]="'details-' + p.name">
+              @for (d of p.details; track $index) {
+                <li>{{ d }}</li>
+              }
+            </ul>
+          }
+          <button type="button" class="more" (click)="toggle(p.name)"
+                  [attr.aria-expanded]="isExpanded(p.name)" [attr.aria-controls]="'details-' + p.name">
+            {{ isExpanded(p.name) ? '− less' : '+ what I built' }}
           </button>
         }
 
         <div class="chip-row tech">
-          @for (t of splitTech(p.tech); track t) {
+          @for (t of p.technologies; track t) {
             <span class="chip chip--accent">{{ t }}</span>
           }
         </div>
 
-        @if (p.contributors?.length) {
+        @if (p.contributors.length) {
           <div class="team">
             <app-icon name="users" [size]="14" />
             <span class="visually-hidden">Team:</span>
             <div class="chip-row">
-              @for (c of p.contributors; track c.id) {
-                @if (c.link) {
-                  <a class="chip" [href]="c.link" target="_blank" rel="noopener">{{ c.name }}</a>
+              @for (c of p.contributors; track c.name) {
+                @if (c.url) {
+                  <a class="chip" [href]="c.url" target="_blank" rel="noopener">{{ c.name }}</a>
                 } @else {
                   <span class="chip">{{ c.name }}</span>
                 }
@@ -57,15 +66,15 @@
           </div>
         }
 
-        @if (p.liveLink || hasCode(p)) {
+        @if (p.liveUrl || p.repoUrl) {
           <footer class="actions">
-            @if (p.liveLink) {
-              <a class="btn btn--sm" [href]="p.liveLink" target="_blank" rel="noopener">
+            @if (p.liveUrl) {
+              <a class="btn btn--sm" [href]="p.liveUrl" target="_blank" rel="noopener">
                 <app-icon name="external" [size]="14" /> Live
               </a>
             }
-            @if (hasCode(p)) {
-              <a class="btn btn--sm btn--ghost" [href]="p.link" target="_blank" rel="noopener">
+            @if (p.repoUrl) {
+              <a class="btn btn--sm btn--ghost" [href]="p.repoUrl" target="_blank" rel="noopener">
                 <app-icon name="github" [size]="14" /> {{ p.status === 'wip' ? 'Progress' : 'Code' }}
               </a>
             }
