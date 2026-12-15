@@ -37,28 +37,38 @@ export interface Profile {
   github: string;
 }
 
-export interface Contributor {
-  id: number;
+// Projects are not stored here. The single source is the catalog file on otnielcodes.com
+// (repo Oti404/otnielcodes.com, src/assets/projects.json); the backend reads it, validates it
+// with `catalogProjectSchema` and serves it normalised as `Project[]` on GET /api/projects.
+
+export type ProjectStatus = 'live' | 'beta' | 'wip' | 'completed' | 'archived';
+
+export interface ProjectContributor {
   name: string;
-  link?: string | null;
+  url: string | null;
 }
 
-export type ProjectStatus = 'completed' | 'wip' | 'archived';
-
+/** A catalog project as served by GET /api/projects (defaults filled in, image URL absolute). */
 export interface Project {
-  id: number;
+  /** Stable slug, unique. */
   name: string;
+  title: string;
+  /** One or two sentences. */
   description: string;
-  tech: string;
-  link?: string | null;
-  liveLink?: string | null;
-  contributors?: Contributor[] | null;
-  awards?: string | null;
-  display: boolean;
-  date: string;
-  endDate?: string | null;
+  /** "What I built" bullet points; may be empty. */
+  details: string[];
+  /** Ordered by importance. */
+  technologies: string[];
+  liveUrl: string | null;
+  repoUrl: string | null;
+  image: string | null;
   status: ProjectStatus;
-  order: number;
+  award: string | null;
+  /** "YYYY-MM" */
+  startDate: string | null;
+  /** "YYYY-MM"; null with a startDate means ongoing. */
+  endDate: string | null;
+  contributors: ProjectContributor[];
 }
 
 export type ExperienceType = 'job' | 'education' | 'event';

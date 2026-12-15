@@ -1,11 +1,11 @@
 /**
  * Public read-only routes — no authentication required.
- * Note: GET /projects only returns rows where display=true.
- * Hidden projects (display=false) are intentionally excluded from the public feed.
+ * GET /projects is not backed by the database: it serves the otnielcodes.com catalog.
  */
 import { Router, Request, Response } from 'express';
 import { prisma } from '@monorepo/database';
-import { ApiResponse, Contributor, Profile, Project, Experience, Semester, Hobby } from '@monorepo/shared';
+import { ApiResponse, Profile, Project, Experience, Semester, Hobby } from '@monorepo/shared';
+import { getProjects } from '../services/projects-source';
 
 const router = Router();
 
@@ -20,38 +20,11 @@ router.get('/profile', async (_req: Request, res: Response) => {
 });
 
 router.get('/projects', async (_req: Request, res: Response) => {
-  try {
-    const projects = await prisma.project.findMany({
-      where: { display: true },
-      orderBy: { order: 'asc' },
-      include: { contributors: { include: { contributor: true } } },
-    });
-    const mapped = projects.map((p) => ({
-      ...p,
-      date: p.date.toISOString(),
-      endDate: p.endDate?.toISOString() ?? null,
-      contributors: p.contributors.map((pc) => ({
-        id: pc.contributor.id,
-        name: pc.contributor.name,
-        link: pc.contributor.link,
-      })) as Contributor[],
-    }));
-    const response: ApiResponse<Project[]> = { data: mapped as Project[] };
-    res.json(response);
-  } catch (error) {
-    console.error('[GET /projects]', error);
-    res.status(500).json({ data: [], message: 'Internal server error' });
-  }
-});
-
-router.get('/contributors', async (_req: Request, res: Response) => {
-  try {
-    const contributors = await prisma.contributor.findMany({ orderBy: { name: 'asc' } });
-    res.json({ data: contributors });
-  } catch (error) {
-    console.error('[GET /contributors]', error);
-    res.status(500).json({ data: [], message: 'Internal server error' });
-  }
+  // Served from the otnielcodes.com catalog (see services/projects-source.ts).
+  // Errors (503 when no copy is available) go to the global error handler.
+  const response: ApiResponse<Project[]> = { data: await getProjects() };
+  res.set('Cache-Control', 'public, max-age=60');
+  res.json(response);
 });
 
 router.get('/experience', async (_req: Request, res: Response) => {

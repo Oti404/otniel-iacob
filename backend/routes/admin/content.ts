@@ -1,16 +1,14 @@
 /**
- * Admin — portfolio content CRUD (profile, projects, contributors, experience,
- * hobbies, semesters, subjects). Mounted under /api/admin, JWT-gated in ./index.ts.
+ * Admin — portfolio content CRUD (profile, experience, hobbies, semesters, subjects).
+ * Projects are not edited here: they live in the otnielcodes.com catalog (projects.json).
+ * Mounted under /api/admin, JWT-gated in ./index.ts.
  *
  * Semesters: DELETE removes child Subjects first.
- * Projects:  contributor M:M rows are replaced in one transaction on PUT.
  */
 import { Router, Request, Response } from 'express';
-import { prisma, Prisma } from '@monorepo/database';
+import { prisma } from '@monorepo/database';
 import {
   profileSchema,
-  projectSchema,
-  contributorEntitySchema,
   experienceSchema,
   semesterSchema,
   subjectSchema,
@@ -20,8 +18,6 @@ import { parseBody, parseId } from '../../lib/request';
 import { badRequest } from '../../lib/http-error';
 
 const router = Router();
-
-const withContributors = { contributors: { include: { contributor: true } } } as const;
 
 /** Semester ids are strings (e.g. "y1s1"), not integers. */
 function semesterId(req: Request): string {
@@ -36,86 +32,6 @@ router.put('/profile', async (req: Request, res: Response) => {
   const d = parseBody(profileSchema, req.body);
   const profile = await prisma.profile.upsert({ where: { id: 1 }, update: d, create: d });
   res.json({ data: profile });
-});
-
-// ─── PROJECTS ────────────────────────────────────────────────────────────────
-
-router.post('/projects', async (req: Request, res: Response) => {
-  const d = parseBody(projectSchema, req.body);
-  const max = await prisma.project.aggregate({ _max: { order: true } });
-  const project = await prisma.project.create({
-    data: {
-      name: d.name, description: d.description, tech: d.tech, display: d.display,
-      status: d.status, order: (max._max.order ?? 0) + 1, date: new Date(d.date),
-      link: d.link ?? null, liveLink: d.liveLink ?? null, awards: d.awards ?? null,
-      endDate: d.endDate ? new Date(d.endDate) : null,
-      ...(d.contributorIds?.length
-        ? { contributors: { create: d.contributorIds.map((contributorId) => ({ contributorId })) } }
-        : {}),
-    },
-    include: withContributors,
-  });
-  res.status(201).json({ data: project });
-});
-
-router.put('/projects/:id', async (req: Request, res: Response) => {
-  const id = parseId(req);
-  const d = parseBody(projectSchema.partial(), req.body);
-
-  const data: Prisma.ProjectUpdateInput = {};
-  if (d.name !== undefined) data.name = d.name;
-  if (d.description !== undefined) data.description = d.description;
-  if (d.tech !== undefined) data.tech = d.tech;
-  if (d.display !== undefined) data.display = d.display;
-  if (d.status !== undefined) data.status = d.status;
-  if (d.order !== undefined) data.order = d.order;
-  if (d.date !== undefined) data.date = new Date(d.date);
-  if (d.endDate !== undefined) data.endDate = d.endDate ? new Date(d.endDate) : null;
-  if (d.link !== undefined) data.link = d.link ?? null;
-  if (d.liveLink !== undefined) data.liveLink = d.liveLink ?? null;
-  if (d.awards !== undefined) data.awards = d.awards ?? null;
-
-  const project = await prisma.$transaction(async (tx) => {
-    if (d.contributorIds !== undefined) {
-      await tx.projectContributor.deleteMany({ where: { projectId: id } });
-      if (d.contributorIds?.length) {
-        await tx.projectContributor.createMany({
-          data: d.contributorIds.map((contributorId) => ({ projectId: id, contributorId })),
-        });
-      }
-    }
-    return tx.project.update({ where: { id }, data, include: withContributors });
-  });
-  res.json({ data: project });
-});
-
-router.delete('/projects/:id', async (req: Request, res: Response) => {
-  const id = parseId(req);
-  await prisma.project.delete({ where: { id } });
-  res.json({ data: { id } });
-});
-
-// ─── CONTRIBUTORS ────────────────────────────────────────────────────────────
-
-router.get('/contributors', async (_req: Request, res: Response) => {
-  res.json({ data: await prisma.contributor.findMany({ orderBy: { name: 'asc' } }) });
-});
-
-router.post('/contributors', async (req: Request, res: Response) => {
-  const contributor = await prisma.contributor.create({ data: parseBody(contributorEntitySchema, req.body) });
-  res.status(201).json({ data: contributor });
-});
-
-router.put('/contributors/:id', async (req: Request, res: Response) => {
-  const id = parseId(req);
-  const contributor = await prisma.contributor.update({ where: { id }, data: parseBody(contributorEntitySchema, req.body) });
-  res.json({ data: contributor });
-});
-
-router.delete('/contributors/:id', async (req: Request, res: Response) => {
-  const id = parseId(req);
-  await prisma.contributor.delete({ where: { id } });
-  res.json({ data: { id } });
 });
 
 // ─── EXPERIENCE ──────────────────────────────────────────────────────────────

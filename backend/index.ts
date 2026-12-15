@@ -1,15 +1,17 @@
 /**
  * Backend entry point.
  *
- * Startup: crashes immediately if JWT_SECRET, JWT_REFRESH_SECRET or JWT_SUBSCRIBER_SECRET
- * are missing or shorter than 32 chars — misconfigured deploys fail fast
+ * Startup: crashes immediately if JWT_SECRET, JWT_REFRESH_SECRET, JWT_SUBSCRIBER_SECRET or
+ * PROJECTS_REFRESH_SECRET are missing or shorter than 32 chars — misconfigured deploys fail fast
  * rather than silently. JWT_SUBSCRIBER_SECRET must differ from JWT_SECRET: subscriber
  * (Google OAuth) tokens and admin tokens are deliberately signed with different secrets so
  * one can never be replayed as the other.
  *
  * Route layout:
  *   GET  /api/health          — DB connectivity probe
- *   GET  /api/*               — public content (no auth)
+ *   GET  /api/*               — public content (no auth); /api/projects comes from the
+ *                               otnielcodes.com catalog, not the database
+ *   POST /api/hooks/*         — machine hooks, Bearer PROJECTS_REFRESH_SECRET (rate-limited)
  *   POST /api/auth/*          — login / refresh / logout (rate-limited)
  *        /api/admin/*         — JWT-protected CRUD + uploads
  *        /api/subscriptions/*, /api/push/* — Google subscriber (cookie)
@@ -33,10 +35,11 @@ import subscriberAuthRouter from './routes/subscriber-auth';
 import subscriptionsRouter from './routes/subscriptions';
 import pushRouter from './routes/push';
 import adminRouter from './routes/admin';
+import hooksRouter from './routes/hooks';
 import { errorHandler } from './middleware/error-handler';
 
 // ─── Startup validation ───────────────────────────────────────────────────────
-const required = ['JWT_SECRET', 'JWT_REFRESH_SECRET', 'JWT_SUBSCRIBER_SECRET'];
+const required = ['JWT_SECRET', 'JWT_REFRESH_SECRET', 'JWT_SUBSCRIBER_SECRET', 'PROJECTS_REFRESH_SECRET'];
 for (const key of required) {
   if (!process.env[key] || process.env[key]!.length < 32) {
     throw new Error(`Missing or too short env var: ${key} (min 32 chars)`);
@@ -44,6 +47,9 @@ for (const key of required) {
 }
 if (process.env.JWT_SECRET === process.env.JWT_SUBSCRIBER_SECRET) {
   throw new Error('JWT_SUBSCRIBER_SECRET must differ from JWT_SECRET — a subscriber token would be valid as an admin token otherwise.');
+}
+if (['JWT_SECRET', 'JWT_REFRESH_SECRET', 'JWT_SUBSCRIBER_SECRET'].some((k) => process.env[k] === process.env.PROJECTS_REFRESH_SECRET)) {
+  throw new Error('PROJECTS_REFRESH_SECRET must not reuse a JWT secret — it is sent from another repo\'s CI.');
 }
 
 const app = express();
@@ -71,6 +77,13 @@ app.use(cookieParser());
 const subscriberLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 100,
+  message: { message: 'Too many requests, please try again later.' },
+});
+
+// The refresh hook is called once per otnielcodes.com deploy; anything more is noise or guessing.
+const hooksLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
   message: { message: 'Too many requests, please try again later.' },
 });
 
@@ -106,6 +119,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/subscriptions', subscriberLimiter, subscriptionsRouter);
 app.use('/api/push', subscriberLimiter, pushRouter);
 app.use('/api/admin', adminRouter);
+app.use('/api/hooks', hooksLimiter, hooksRouter);
 
 // ─── Global error handler ─────────────────────────────────────────────────────
 app.use(errorHandler);

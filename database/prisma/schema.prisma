@@ -37,39 +37,7 @@ model Profile {
   github      String
 }
 
-model Project {
-  id           Int                  @id @default(autoincrement())
-  name         String
-  description  String
-  tech         String
-  link         String?
-  liveLink     String?
-  contributors ProjectContributor[]
-  awards       String?
-  display      Boolean              @default(true)
-  date         DateTime
-  endDate      DateTime?
-  status       ProjectStatus
-  order        Int                  @default(0)
-  createdAt    DateTime             @default(now())
-  updatedAt    DateTime             @updatedAt
-}
-
-model Contributor {
-  id       Int                  @id @default(autoincrement())
-  name     String
-  link     String?
-  projects ProjectContributor[]
-}
-
-model ProjectContributor {
-  projectId     Int
-  contributorId Int
-  project       Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  contributor   Contributor @relation(fields: [contributorId], references: [id], onDelete: Cascade)
-
-  @@id([projectId, contributorId])
-}
+// Projects are not stored here — they come from the otnielcodes.com catalog (projects.json).
 
 model Experience {
   id          Int            @id @default(autoincrement())
@@ -192,12 +160,6 @@ model PushSubscription {
 }
 
 // ─── ENUMS ───────────────────────────────────────────────────────────────────
-
-enum ProjectStatus {
-  completed
-  wip
-  archived
-}
 
 enum ExperienceType {
   job

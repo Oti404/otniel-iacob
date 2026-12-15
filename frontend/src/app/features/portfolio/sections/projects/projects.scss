@@ -71,13 +71,19 @@
 .description {
   font-size: var(--fs-sm);
   color: var(--text-muted);
-  white-space: pre-line;
+}
 
-  &.collapsed {
-    display: -webkit-box;
-    -webkit-line-clamp: 4;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin: 0;
+  padding-left: var(--s-4);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+
+  li::marker {
+    color: var(--accent);
   }
 }
 

@@ -34,25 +34,35 @@ export const profileSchema = z.object({
   github: webUrl,
 });
 
-export const contributorEntitySchema = z.object({
-  name: text(100),
-  link: webUrl.nullable().optional().transform(v => v ?? null),
+/** "YYYY-MM" */
+const yearMonth = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Expected YYYY-MM');
+
+/**
+ * One entry of the project catalog (otnielcodes.com/assets/projects.json), validated
+ * entry by entry: a broken entry is skipped, the rest are still served. Unknown keys
+ * are stripped. Keep in sync with src/app/models/project.ts in Oti404/otnielcodes.com.
+ */
+export const catalogProjectSchema = z.object({
+  name: z.string().regex(/^[a-z0-9-]{1,60}$/, 'Expected a lowercase slug'),
+  title: optionalText(120),
+  description: text(1000),
+  details: z.array(text(500)).max(12).nullable().optional(),
+  technologies: z.array(text(60)).max(30),
+  liveUrl: webUrl.nullable().optional(),
+  repoUrl: webUrl.nullable().optional(),
+  /** Relative to the catalog site (e.g. "assets/projects/x.webp") or an absolute https URL. */
+  image: z.string().max(500).refine(v => !/^[a-z][a-z0-9+.-]*:/i.test(v) || /^https:\/\//i.test(v), 'Image must be relative or https')
+    .nullable().optional(),
+  status: z.enum(['live', 'beta', 'wip', 'completed', 'archived']).nullable().optional(),
+  award: optionalText(200),
+  startDate: yearMonth.nullable().optional(),
+  endDate: yearMonth.nullable().optional(),
+  contributors: z.array(z.object({ name: text(100), url: webUrl.nullable().optional() })).max(30).nullable().optional(),
+  catalog: z.boolean().nullable().optional(),
+  portfolio: z.boolean().nullable().optional(),
 });
 
-export const projectSchema = z.object({
-  name: text(200),
-  description: text(4000),
-  tech: text(500),
-  link: webUrl.nullable().optional(),
-  liveLink: webUrl.nullable().optional(),
-  contributorIds: z.array(z.number().int()).nullable().optional(),
-  awards: optionalText(500),
-  display: z.boolean(),
-  date: z.string().datetime(),
-  endDate: z.string().datetime().nullable().optional(),
-  status: z.enum(['completed', 'wip', 'archived']),
-  order: z.number().int().default(0),
-});
+export type CatalogProject = z.infer<typeof catalogProjectSchema>;
 
 export const experienceSchema = z.object({
   company: text(200),

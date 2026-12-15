@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { ApiResponse, Chronicle, Contributor, Passage, PassageMedia, Profile, Project, Experience, Semester, Hobby, Subject } from '@monorepo/shared';
+import { ApiResponse, Chronicle, Passage, PassageMedia, Profile, Experience, Semester, Hobby, Subject } from '@monorepo/shared';
 
 @Injectable({ providedIn: 'root' })
 export class AdminDataService {
@@ -10,17 +10,6 @@ export class AdminDataService {
 
   updateProfile(data: Partial<Profile>): Observable<Profile> {
     return this.http.put<ApiResponse<Profile>>('/api/admin/profile', data).pipe(map((r) => r.data));
-  }
-
-  // ─── PROJECTS ────────────────────────────────────────────────────────────────
-  createProject(data: Partial<Project>): Observable<Project> {
-    return this.http.post<ApiResponse<Project>>('/api/admin/projects', data).pipe(map((r) => r.data));
-  }
-  updateProject(id: number, data: Partial<Project>): Observable<Project> {
-    return this.http.put<ApiResponse<Project>>(`/api/admin/projects/${id}`, data).pipe(map((r) => r.data));
-  }
-  deleteProject(id: number): Observable<{ id: number }> {
-    return this.http.delete<ApiResponse<{ id: number }>>(`/api/admin/projects/${id}`).pipe(map((r) => r.data));
   }
 
   // ─── EXPERIENCE ──────────────────────────────────────────────────────────────
@@ -54,20 +43,6 @@ export class AdminDataService {
   }
   deleteSemester(id: string): Observable<{ id: string }> {
     return this.http.delete<ApiResponse<{ id: string }>>(`/api/admin/semesters/${id}`).pipe(map((r) => r.data));
-  }
-
-  // ─── CONTRIBUTORS ────────────────────────────────────────────────────────────
-  getContributors(): Observable<Contributor[]> {
-    return this.http.get<ApiResponse<Contributor[]>>('/api/admin/contributors').pipe(map((r) => r.data));
-  }
-  createContributor(data: { name: string; link?: string | null }): Observable<Contributor> {
-    return this.http.post<ApiResponse<Contributor>>('/api/admin/contributors', data).pipe(map((r) => r.data));
-  }
-  updateContributor(id: number, data: { name: string; link?: string | null }): Observable<Contributor> {
-    return this.http.put<ApiResponse<Contributor>>(`/api/admin/contributors/${id}`, data).pipe(map((r) => r.data));
-  }
-  deleteContributor(id: number): Observable<{ id: number }> {
-    return this.http.delete<ApiResponse<{ id: number }>>(`/api/admin/contributors/${id}`).pipe(map((r) => r.data));
   }
 
   // ─── CHRONICLES ──────────────────────────────────────────────────────────────
