@@ -67,13 +67,13 @@ async function main() {
   const experiences = [
     {
       company: 'Innovation Labs 2026',
-      role: '3rd Place Winner & Frontend Developer',
+      role: 'Semifinalist, Innovation Labs 2026',
       startDate: new Date('2026-03-01'),
+      endDate: new Date('2026-06-30'),
       description: [
-        '🏆 Secured 3rd Place at the Innovation Labs Cluj-Napoca regional hackathon/pitch.',
-        'Developing "WearWise", a digital wardrobe platform for organizing clothing and curating outfits.',
-        'Collaborating in a cross-functional team focusing on web development, business strategy, and marketing.',
-        'Building a robust MVP for a national entrepreneurship program.',
+        'Semifinalist at Innovation Labs 2026, presenting WearWise, a digital wardrobe platform for organising clothing and curating outfits.',
+        'Pitched the concept on stages in Bucharest, including at eMAG, Adobe and Orange, and received career and business feedback from industry professionals.',
+        'Team project with H. Robert, D. George, F. Carina and D. Mara.',
       ],
       tech: 'React, Web/Frontend, GitHub, Business Strategy',
       type: 'event' as const,
